@@ -1,0 +1,41 @@
+### Requisições de exemplo (extensão REST Client do VS Code, ou copie para o Postman/Insomnia)
+@api = http://localhost:8080
+
+### 1. Cadastrar profissional (dias: 0=dom, 1=seg ... 6=sáb)
+POST {{api}}/profissionais
+Content-Type: application/json
+
+{
+  "nome": "Studio da Carla",
+  "telefone": "(61) 99999-1234",
+  "inicio_expediente": "09:00",
+  "fim_expediente": "18:00",
+  "dias_atendimento": [1, 2, 3, 4, 5, 6]
+}
+
+### 2. Cadastrar serviço
+POST {{api}}/profissionais/1/servicos
+Content-Type: application/json
+
+{ "nome": "Manicure", "duracao_min": 60, "preco_centavos": 3500 }
+
+### 3. Ver horários livres de um dia
+GET {{api}}/profissionais/1/horarios?servico=1&data=2026-12-10
+
+### 4. Agendar
+POST {{api}}/agendamentos
+Content-Type: application/json
+
+{
+  "profissional_id": 1,
+  "servico_id": 1,
+  "cliente_nome": "Maria Souza",
+  "cliente_telefone": "61988887777",
+  "inicio": "2026-12-10T14:00:00-03:00"
+}
+
+### 5. Agenda do dia
+GET {{api}}/profissionais/1/agenda?data=2026-12-10
+
+### 6. Cancelar
+DELETE {{api}}/agendamentos/1

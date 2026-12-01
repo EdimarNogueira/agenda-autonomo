@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda para Autônomos</title>
+<style>
+  :root {
+    --bg: #f5f3ef; --card: #ffffff; --ink: #1f2328; --muted: #6b7078;
+    --line: #e3e0da; --primary: #0f766e; --primary-ink: #ffffff;
+    --soft: #e6f2f0; --danger: #b42318; --ok: #067647; --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); line-height: 1.45; }
+  header { background: var(--ink); color: #fff; padding: 18px 20px; }
+  header h1 { margin: 0; font-size: 1.15rem; font-weight: 650; letter-spacing: .2px; }
+  header p { margin: 2px 0 0; color: #b9bec6; font-size: .85rem; }
+  main { max-width: 760px; margin: 0 auto; padding: 18px 14px 60px; }
+  nav { display: flex; gap: 6px; margin-bottom: 16px; background: var(--card);
+        border: 1px solid var(--line); border-radius: var(--radius); padding: 4px; }
+  nav button { flex: 1; border: 0; background: transparent; padding: 10px; border-radius: 9px;
+               font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+  nav button.ativo { background: var(--primary); color: var(--primary-ink); }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+                 padding: 18px; margin-bottom: 14px; }
+  h2 { font-size: 1rem; margin: 0 0 12px; }
+  .passo { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+           background: var(--soft); color: var(--primary); font-size: .8rem; margin-right: 6px; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
+  input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px;
+                  font: inherit; background: #fff; color: var(--ink); }
+  input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+  .linha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button.principal { margin-top: 14px; width: 100%; padding: 12px; border: 0; border-radius: 9px;
+                     background: var(--primary); color: var(--primary-ink); font: inherit; font-weight: 650; cursor: pointer; }
+  button.principal:disabled { opacity: .45; cursor: not-allowed; }
+  .horarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+  .horarios button { padding: 10px 0; border: 1px solid var(--line); border-radius: 9px; background: #fff;
+                     font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+  .horarios button.sel { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .vazio { color: var(--muted); font-size: .9rem; }
+  .dias { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dias label { margin: 0; display: flex; align-items: center; gap: 4px; padding: 6px 10px;
+                border: 1px solid var(--line); border-radius: 999px; color: var(--ink); cursor: pointer; }
+  .dias input { width: auto; }
+  ul.lista { list-style: none; margin: 0; padding: 0; }
+  ul.lista li { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+                padding: 10px 0; border-top: 1px solid var(--line); }
+  ul.lista li:first-child { border-top: 0; }
+  .hora { font-weight: 650; font-variant-numeric: tabular-nums; min-width: 98px; }
+  .sub { color: var(--muted); font-size: .85rem; }
+  button.cancelar { border: 1px solid var(--line); background: #fff; color: var(--danger);
+                    border-radius: 8px; padding: 6px 10px; font: inherit; font-size: .85rem; cursor: pointer; }
+  #aviso { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: 92vw;
+           padding: 12px 16px; border-radius: 10px; color: #fff; font-weight: 550; display: none;
+           box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+  #aviso.ok { background: var(--ok); } #aviso.erro { background: var(--danger); }
+  .oculto { display: none; }
+  .confirmacao { background: var(--soft); border-radius: 9px; padding: 12px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Agenda para Autônomos</h1>
+  <p>Reserve seu horário sem troca de mensagens</p>
+</header>
+
+<main>
+  <nav>
+    <button data-aba="cliente" class="ativo">Agendar horário</button>
+    <button data-aba="painel">Painel do profissional</button>
+  </nav>
+
+  <!-- ================= CLIENTE ================= -->
+  <div id="aba-cliente">
+    <section class="card">
+      <h2><span class="passo">1</span>Escolha o profissional e o serviço</h2>
+      <label for="c-prof">Profissional</label>
+      <select id="c-prof"></select>
+      <label for="c-serv">Serviço</label>
+      <select id="c-serv"></select>
+      <label for="c-data">Data</label>
+      <input type="date" id="c-data">
+    </section>
+
+    <section class="card">
+      <h2><span class="passo">2</span>Escolha o horário</h2>
+      <div id="c-horarios" class="horarios"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="passo">3</span>Seus dados</h2>
+      <div class="linha">
+        <div><label for="c-nome">Nome</label><input id="c-nome" autocomplete="name" placeholder="Maria Souza"></div>
+        <div><label for="c-tel">WhatsApp</label><input id="c-tel" inputmode="tel" autocomplete="tel" placeholder="(61) 99999-0000"></div>
+      </div>
+      <button id="c-confirmar" class="principal" disabled>Confirmar agendamento</button>
+      <div id="c-confirmacao" class="confirmacao oculto"></div>
+    </section>
+  </div>
+
+  <!-- ================= PAINEL ================= -->
+  <div id="aba-painel" class="oculto">
+    <section class="card">
+      <h2>Agenda do dia</h2>
+      <div class="linha">
+        <div><label for="p-prof">Profissional</label><select id="p-prof"></select></div>
+        <div><label for="p-data">Data</label><input type="date" id="p-data"></div>
+      </div>
+      <ul id="p-agenda" class="lista" style="margin-top:12px"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Novo serviço</h2>
+      <label for="s-nome">Nome do serviço (para o profissional selecionado acima)</label>
+      <input id="s-nome" placeholder="Corte de cabelo">
+      <div class="linha">
+        <div><label for="s-dur">Duração (min)</label><input id="s-dur" type="number" min="5" step="5" value="60"></div>
+        <div><label for="s-preco">Preço (R$)</label><input id="s-preco" type="number" min="0" step="0.01" value="50"></div>
+      </div>
+      <button id="s-salvar" class="principal">Adicionar serviço</button>
+    </section>
+
+    <section class="card">
+      <h2>Novo profissional</h2>
+      <div class="linha">
+        <div><label for="n-nome">Nome</label><input id="n-nome" placeholder="Studio da Carla"></div>
+        <div><label for="n-tel">WhatsApp</label><input id="n-tel" inputmode="tel" placeholder="(61) 99999-0000"></div>
+      </div>
+      <div class="linha">
+        <div><label for="n-ini">Início do expediente</label><input id="n-ini" type="time" value="09:00"></div>
+        <div><label for="n-fim">Fim do expediente</label><input id="n-fim" type="time" value="18:00"></div>
+      </div>
+      <label>Dias de atendimento</label>
+      <div class="dias" id="n-dias"></div>
+      <button id="n-salvar" class="principal">Cadastrar profissional</button>
+    </section>
+  </div>
+</main>
+
+<div id="aviso"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const brl = (c) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+let horarioEscolhido = null;
+
+// ---------- utilitários ----------
+async function api(metodo, caminho, corpo) {
+  const r = await fetch(caminho, {
+    method: metodo,
+    headers: corpo ? { "Content-Type": "application/json" } : {},
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  const dados = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(dados.erro || `Erro ${r.status}`);
+  return dados;
+}
+
+function aviso(msg, tipo = "ok") {
+  const a = $("aviso");
+  a.textContent = msg;
+  a.className = tipo;
+  a.style.display = "block";
+  clearTimeout(aviso.t);
+  aviso.t = setTimeout(() => (a.style.display = "none"), 3500);
+}
+
+function hojeMais(dias) {
+  const d = new Date();
+  d.setDate(d.getDate() + dias);
+  return d.toLocaleDateString("sv-SE"); // AAAA-MM-DD no fuso local
+}
+
+function opcao(valor, texto) {
+  const o = document.createElement("option");
+  o.value = valor;
+  o.textContent = texto;
+  return o;
+}
+
+function hhmm(iso) {
+  return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
+// ---------- abas ----------
+document.querySelectorAll("nav button").forEach((b) =>
+  b.addEventListener("click", () => {
+    document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("ativo", x === b));
+    $("aba-cliente").classList.toggle("oculto", b.dataset.aba !== "cliente");
+    $("aba-painel").classList.toggle("oculto", b.dataset.aba !== "painel");
+    if (b.dataset.aba === "painel") carregarAgenda();
+  })
+);
+
+// ---------- profissionais ----------
+async function carregarProfissionais(selecionar) {
+  const lista = await api("GET", "/profissionais");
+  for (const sel of [$("c-prof"), $("p-prof")]) {
+    const atual = selecionar ?? sel.value;
+    sel.replaceChildren();
+    if (lista.length === 0) sel.append(opcao("", "Nenhum profissional cadastrado"));
+    lista.forEach((p) => sel.append(opcao(p.id, p.nome)));
+    if (atual && lista.some((p) => String(p.id) === String(atual))) sel.value = atual;
+  }
+  await carregarServicos();
+}
+
+async function carregarServicos() {
+  const id = $("c-prof").value;
+  const sel = $("c-serv");
+  sel.replaceChildren();
+  if (!id) { renderHorarios([]); return; }
+  const lista = await api("GET", `/profissionais/${id}/servicos`);
+  if (lista.length === 0) sel.append(opcao("", "Nenhum serviço cadastrado"));
+  lista.forEach((s) => sel.append(opcao(s.id, `${s.nome} · ${s.duracao_min} min · ${brl(s.preco_centavos)}`)));
+  await carregarHorarios();
+}
+
+// ---------- horários ----------
+let pedidoHorarios = 0;
+async function carregarHorarios() {
+  const meu = ++pedidoHorarios;
+  horarioEscolhido = null;
+  atualizarBotao();
+  const prof = $("c-prof").value, serv = $("c-serv").value, data = $("c-data").value;
+  if (!prof || !serv || !data) { renderHorarios([]); return; }
+  try {
+    const r = await api("GET", `/profissionais/${prof}/horarios?servico=${serv}&data=${data}`);
+    if (meu === pedidoHorarios) renderHorarios(r.horarios);
+  } catch (e) {
+    if (meu !== pedidoHorarios) return;
+    renderHorarios([]);
+    aviso(e.message, "erro");
+  }
+}
+
+function renderHorarios(lista) {
+  const box = $("c-horarios");
+  box.replaceChildren();
+  if (!lista.length) {
+    const p = document.createElement("p");
+    p.className = "vazio";
+    p.textContent = "Nenhum horário livre nesta data. Tente outro dia.";
+    box.append(p);
+    return;
+  }
+  lista.forEach((h) => {
+    const b = document.createElement("button");
+    b.textContent = h.hora;
+    b.addEventListener("click", () => {
+      box.querySelectorAll("button").forEach((x) => x.classList.remove("sel"));
+      b.classList.add("sel");
+      horarioEscolhido = h.inicio;
+      atualizarBotao();
+    });
+    box.append(b);
+  });
+}
+
+function atualizarBotao() {
+  $("c-confirmar").disabled = !(horarioEscolhido && $("c-nome").value.trim() && $("c-tel").value.trim());
+}
+
+$("c-prof").addEventListener("change", carregarServicos);
+$("c-serv").addEventListener("change", carregarHorarios);
+$("c-data").addEventListener("change", carregarHorarios);
+$("c-nome").addEventListener("input", atualizarBotao);
+$("c-tel").addEventListener("input", atualizarBotao);
+
+$("c-confirmar").addEventListener("click", async () => {
+  try {
+    const a = await api("POST", "/agendamentos", {
+      profissional_id: Number($("c-prof").value),
+      servico_id: Number($("c-serv").value),
+      cliente_nome: $("c-nome").value,
+      cliente_telefone: $("c-tel").value,
+      inicio: horarioEscolhido,
+    });
+    const quando = new Date(a.inicio).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" });
+    const box = $("c-confirmacao");
+    box.textContent = `Agendamento confirmado: ${quando}, das ${hhmm(a.inicio)} às ${hhmm(a.fim)}. Você vai receber a confirmação no WhatsApp.`;
+    box.classList.remove("oculto");
+    aviso("Agendamento confirmado!");
+    await carregarHorarios();
+  } catch (e) {
+    aviso(e.message, "erro");
+    await carregarHorarios();
+  }
+});
+
+// ---------- painel ----------
+let pedidoAgenda = 0; // descarta respostas antigas quando a data muda rápido
+async function carregarAgenda() {
+  const meu = ++pedidoAgenda;
+  const prof = $("p-prof").value, data = $("p-data").value;
+  const ul = $("p-agenda");
+  if (!prof || !data) { ul.replaceChildren(); return; }
+  const [lista, servicos] = await Promise.all([
+    api("GET", `/profissionais/${prof}/agenda?data=${data}`),
+    api("GET", `/profissionais/${prof}/servicos`),
+  ]);
+  if (meu !== pedidoAgenda) return;
+  ul.replaceChildren();
+  const nomeServ = Object.fromEntries(servicos.map((s) => [s.id, s.nome]));
+  if (!lista.length) {
+    const li = document.createElement("li");
+    li.className = "vazio";
+    li.textContent = "Nenhum agendamento neste dia.";
+    ul.append(li);
+    return;
+  }
+  lista.forEach((a) => {
+    const li = document.createElement("li");
+    const hora = document.createElement("span");
+    hora.className = "hora";
+    hora.textContent = `${hhmm(a.inicio)} – ${hhmm(a.fim)}`;
+    const info = document.createElement("div");
+    info.style.flex = "1";
+    const nome = document.createElement("div");
+    nome.textContent = a.cliente_nome;
+    const sub = document.createElement("div");
+    sub.className = "sub";
+    sub.textContent = `${nomeServ[a.servico_id] ?? "Serviço"} · ${a.cliente_telefone}`;
+    info.append(nome, sub);
+    const btn = document.createElement("button");
+    btn.className = "cancelar";
+    btn.textContent = "Cancelar";
+    btn.addEventListener("click", async () => {
+      if (!confirm(`Cancelar o horário de ${a.cliente_nome}?`)) return;
+      try {
+        await api("DELETE", `/agendamentos/${a.id}`);
+        aviso("Agendamento cancelado.");
+        carregarAgenda();
+        carregarHorarios();
+      } catch (e) { aviso(e.message, "erro"); }
+    });
+    li.append(hora, info, btn);
+    ul.append(li);
+  });
+}
+
+$("p-prof").addEventListener("change", carregarAgenda);
+$("p-data").addEventListener("change", carregarAgenda);
+
+$("s-salvar").addEventListener("click", async () => {
+  const prof = $("p-prof").value;
+  if (!prof) return aviso("Cadastre um profissional primeiro.", "erro");
+  try {
+    await api("POST", `/profissionais/${prof}/servicos`, {
+      nome: $("s-nome").value,
+      duracao_min: Number($("s-dur").value),
+      preco_centavos: Math.round(Number($("s-preco").value) * 100),
+    });
+    $("s-nome").value = "";
+    aviso("Serviço adicionado.");
+    if ($("c-prof").value === prof) carregarServicos();
+  } catch (e) { aviso(e.message, "erro"); }
+});
+
+DIAS.forEach((d, i) => {
+  const l = document.createElement("label");
+  const c = document.createElement("input");
+  c.type = "checkbox";
+  c.value = i;
+  c.checked = i >= 1 && i <= 5;
+  l.append(c, d);
+  $("n-dias").append(l);
+});
+
+$("n-salvar").addEventListener("click", async () => {
+  try {
+    const p = await api("POST", "/profissionais", {
+      nome: $("n-nome").value,
+      telefone: $("n-tel").value,
+      inicio_expediente: $("n-ini").value,
+      fim_expediente: $("n-fim").value,
+      dias_atendimento: [...$("n-dias").querySelectorAll("input:checked")].map((c) => Number(c.value)),
+    });
+    $("n-nome").value = "";
+    $("n-tel").value = "";
+    aviso(`${p.nome} cadastrado. Agora adicione os serviços.`);
+    await carregarProfissionais(p.id);
+    carregarAgenda();
+  } catch (e) { aviso(e.message, "erro"); }
+});
+
+// ---------- início ----------
+$("c-data").value = hojeMais(1);
+$("c-data").min = hojeMais(0);
+$("p-data").value = hojeMais(0);
+carregarProfissionais().catch((e) => aviso(e.message, "erro"));
+</script>
+</body>
+</html>
